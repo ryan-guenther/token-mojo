@@ -91,7 +91,7 @@ A Claude Code or terminal that was already open does not have jq on its PATH yet
 ## Installation
 
 ```bash
-git clone https://github.com/mohammadriazi/token-mojo.git
+git clone https://github.com/ryan-guenther/token-mojo.git
 cd token-mojo
 bash install.sh
 ```
