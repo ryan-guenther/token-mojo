@@ -28,7 +28,8 @@ internal static class PopOutPlacement
         {
             Saved? saved = JsonSerializer.Deserialize<Saved>(File.ReadAllText(FilePath));
             if (saved is null) return Default;
-            System.Drawing.Point position = new(saved.Left, saved.Top);
+            if (saved.Left is not int left || saved.Top is not int top) return Default with { OnTop = saved.OnTop };
+            System.Drawing.Point position = new(left, top);
             // A monitor may have been unplugged or moved since; the on-top choice stays either way.
             return System.Windows.Forms.Screen.AllScreens.Any(screen => screen.WorkingArea.Contains(position))
                 ? new Placement(position, saved.Width, saved.Height, saved.OnTop)
@@ -42,14 +43,13 @@ internal static class PopOutPlacement
 
     public static void Save(Placement placement)
     {
-        System.Drawing.Point position = placement.Position ?? System.Drawing.Point.Empty;
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, JsonSerializer.Serialize(
-            new Saved(position.X, position.Y, placement.Width, placement.Height, placement.OnTop)));
+            new Saved(placement.Position?.X, placement.Position?.Y, placement.Width, placement.Height, placement.OnTop)));
     }
 
     private static readonly Placement Default = new(null, 0, 0, OnTop: true);
 
     // OnTop defaults to true for a file written before it could be turned off.
-    private sealed record Saved(int Left, int Top, double Width = 0, double Height = 0, bool OnTop = true);
+    private sealed record Saved(int? Left, int? Top, double Width = 0, double Height = 0, bool OnTop = true);
 }

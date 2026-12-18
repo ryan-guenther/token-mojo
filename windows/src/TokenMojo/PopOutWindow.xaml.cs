@@ -8,7 +8,7 @@ namespace TokenMojo;
 
 /// <summary>
 /// The dashboard window, the Mac app's floating panel. It stays on top unless turned off in its title bar menu,
-/// and never while maximized: it then fills the monitor, and would hide every window opened there, such as a new session.
+/// and never while maximized: it then fills the monitor, and would hide the windows opened there, such as a new session.
 /// </summary>
 public partial class PopOutWindow : Window
 {
@@ -61,7 +61,7 @@ public partial class PopOutWindow : Window
     }
 
     // Closing only hides it, so the next Pop Out reopens it where it was. Windows it owns, such as the launcher,
-    // are let go first: Windows hides owned windows with their owner.
+    // are let go first, so they stay open on their own.
     protected override void OnClosing(CancelEventArgs e)
     {
         e.Cancel = true;
@@ -115,12 +115,15 @@ public partial class PopOutWindow : Window
     }
 
     // A size is saved only once the user has resized it, so a pop-out that was only moved keeps fitting its content.
+    // A maximized or minimized pop-out keeps the saved position and size: its own would reopen it covering the monitor.
     private void SavePlacement()
     {
         bool sized = SizeToContent == SizeToContent.Manual;
         try
         {
-            PopOutPlacement.Save(new(Native.TopLeft(_handle), sized ? ActualWidth : 0, sized ? ActualHeight : 0, _onTop));
+            PopOutPlacement.Save(WindowState == WindowState.Normal
+                ? new(Native.TopLeft(_handle), sized ? ActualWidth : 0, sized ? ActualHeight : 0, _onTop)
+                : PopOutPlacement.Load() with { OnTop = _onTop });
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
