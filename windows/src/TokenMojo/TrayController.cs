@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using TokenMojo.Core;
@@ -252,7 +253,8 @@ internal sealed class TrayController : IDisposable
         _popOut.ShowFront();
     }
 
-    // One launcher at a time: asking again brings the open one forward.
+    // One launcher at a time: asking again brings the open one forward. An open pop-out owns it, which keeps it
+    // in front of the pop-out while that is on top. A minimized owner hides the windows it owns, so it is restored first.
     private void ShowLauncher()
     {
         if (_launcher is null)
@@ -261,6 +263,9 @@ internal sealed class TrayController : IDisposable
             _launcher.Closed += (_, _) => _launcher = null;
             _launcher.Show();
         }
+        if (_popOut is { IsVisible: true, WindowState: not WindowState.Minimized } && _launcher.Owner is null) _launcher.Owner = _popOut;
+        if (_launcher.Owner is { WindowState: WindowState.Minimized } owner)
+            Native.ShowWindow(new WindowInteropHelper(owner).Handle, Native.ShowRestore);
         _launcher.Bring();
     }
 
