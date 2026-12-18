@@ -252,7 +252,8 @@ internal sealed class TrayController : IDisposable
         _popOut.ShowFront();
     }
 
-    // One launcher at a time: asking again brings the open one forward.
+    // One launcher at a time: asking again brings the open one forward. An open pop-out owns it, which keeps it
+    // in front of the pop-out while that is on top.
     private void ShowLauncher()
     {
         if (_launcher is null)
@@ -261,6 +262,7 @@ internal sealed class TrayController : IDisposable
             _launcher.Closed += (_, _) => _launcher = null;
             _launcher.Show();
         }
+        if (_popOut is { IsVisible: true } && _launcher.Owner is null) _launcher.Owner = _popOut;
         _launcher.Bring();
     }
 
